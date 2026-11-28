@@ -1,5 +1,6 @@
 // Seed data of the UI prototype. Dates are relative to today in the mock user's time zone; the generated
 // history is deterministic (seeded PRNG), so every reload shows the same data.
+import { TZDate } from "@date-fns/tz";
 import { addDays, format } from "date-fns";
 import type { components } from "@/lib/api/schema";
 import { today } from "@/lib/time";
@@ -574,14 +575,35 @@ const todo = (
   id,
   text,
   doneAt: doneAgo === null ? null : before(doneAgo),
+  remindAt: null,
+  remindedAt: null,
   ...link,
   createdAt: before(age),
   updatedAt: before(age)
 });
 
-/** To-dos: general, on projects, on tasks, done, long, on a deleted task. */
+/** An instant `minutes` from now (negative = in the past), as a to-do reminder. */
+const remindIn = (minutes: number) =>
+  new Date(Date.now() + minutes * 60_000).toISOString();
+
+/** Tomorrow at 09:00 in the mock user's time zone. */
+const tomorrowAtNine = () => {
+  const [y, m, d] = format(
+    addDays(new Date(`${today(MOCK_TZ)}T12:00:00`), 1),
+    "yyyy-MM-dd"
+  )
+    .split("-")
+    .map(Number);
+  return new TZDate(y, m - 1, d, 9, 0, 0, MOCK_TZ).toISOString();
+};
+
+/**
+ * To-dos: general, on projects, on tasks, done, long, on a deleted task. Reminders (feat-todo-reminders): td1 due
+ * 2 h ago and never notified (notifies on load); td5 due 5 h ago and notified 3 h ago (in the bell, notifies again in
+ * 21 h); td4 due in 2 min (notifies while you watch); td8 tomorrow 09:00; td6 done with a past reminder (none).
+ */
 export const seedTodos = (): TodoDto[] => [
-  todo("td1", "Renew the domain", linkTo(), 9),
+  { ...todo("td1", "Renew the domain", linkTo(), 9), remindAt: remindIn(-120) },
   todo("td2", "Book the team lunch", linkTo(), 8, 2),
   {
     ...todo(
@@ -592,21 +614,34 @@ export const seedTodos = (): TodoDto[] => [
     ),
     updatedAt: before(1)
   },
-  todo(
-    "td4",
-    "Prepare the demo for Thursday",
-    linkTo(undefined, "p-anthropic"),
-    5
-  ),
-  todo("td5", "Update the roadmap", linkTo("t-anthropic-pm"), 6),
-  todo("td6", "Review the budget", linkTo("t-anthropic-pm"), 10, 1),
+  {
+    ...todo(
+      "td4",
+      "Prepare the demo for Thursday",
+      linkTo(undefined, "p-anthropic"),
+      5
+    ),
+    remindAt: remindIn(2)
+  },
+  {
+    ...todo("td5", "Update the roadmap", linkTo("t-anthropic-pm"), 6),
+    remindAt: remindIn(-300),
+    remindedAt: remindIn(-180)
+  },
+  {
+    ...todo("td6", "Review the budget", linkTo("t-anthropic-pm"), 10, 1),
+    remindAt: remindIn(-2 * 24 * 60)
+  },
   todo(
     "td7",
     "Fix the flaky checkout test in CI: it fails about once in ten runs on the payment step, probably a race between the mock server and the first request",
     linkTo("t-nvidia-dev"),
     4
   ),
-  todo("td8", "Ask for API keys for staging", linkTo("t-nvidia-dev"), 3),
+  {
+    ...todo("td8", "Ask for API keys for staging", linkTo("t-nvidia-dev"), 3),
+    remindAt: tomorrowAtNine()
+  },
   todo("td9", "Write the test plan", linkTo("t-tesla-qa"), 2),
   {
     ...todo("td10", "Close the audit findings", linkTo(), 30),

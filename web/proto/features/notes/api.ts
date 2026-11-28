@@ -42,8 +42,13 @@ export const noteKeys = {
   ) => [...noteKeys.notes(), filter, page, pageSize, options] as const,
   todos: () => [...noteKeys.all, "todos"] as const,
   todoList: (filter: NoteFilter, options: TodoListOptions = {}) =>
-    [...noteKeys.todos(), filter, options] as const
+    [...noteKeys.todos(), filter, options] as const,
+  /** Under todos(): every to-do change refreshes the bell's reminders too. */
+  todoReminders: () => [...noteKeys.todos(), "reminders"] as const
 };
+
+/** How often the bell re-reads the reminders (set or moved on another device). */
+export const TODO_REMINDERS_REFETCH_MS = 5 * 60_000;
 
 /** The notes page's page size. */
 export const NOTE_PAGE_SIZE = 20;
@@ -136,6 +141,24 @@ export function useTodos(
         })
       ).items,
     placeholderData: keepPreviousData
+  });
+}
+
+/** API-TODO-001 with `hasReminder`: the open to-dos with a reminder, for the bell; re-read every 5 min. */
+export function useTodoReminders(
+  enabled = true
+): UseQueryResult<Todo[], Error> {
+  return useQuery({
+    queryKey: noteKeys.todoReminders(),
+    queryFn: async ({ signal }) =>
+      unwrap(
+        await apiClient.GET("/api/v1/todos", {
+          params: { query: { hasReminder: true, sort: "createdAt:asc" } },
+          signal
+        })
+      ).items,
+    enabled,
+    refetchInterval: TODO_REMINDERS_REFETCH_MS
   });
 }
 
