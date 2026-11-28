@@ -101,6 +101,15 @@ const due = async () => {
 const noDialog = () =>
   waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
+/** Picks a Base UI select option (as log-form-dialog.ac.test.tsx). */
+function pick(option: HTMLElement) {
+  fireEvent.pointerDown(option);
+  fireEvent.mouseDown(option);
+  fireEvent.pointerUp(option);
+  fireEvent.mouseUp(option);
+  fireEvent.click(option);
+}
+
 describe("TodoFormDialog reminders (feat-todo-reminders)", () => {
   beforeEach(() => {
     // Only Date is faked, timers stay real.
@@ -126,7 +135,7 @@ describe("TodoFormDialog reminders (feat-todo-reminders)", () => {
     const cell = await screen.findByRole("gridcell", { name: "28" });
     fireEvent.click(cell.querySelector("button") ?? cell);
     fireEvent.click(screen.getByLabelText("Reminder time"));
-    fireEvent.click(await screen.findByRole("option", { name: "00:00" }));
+    pick(await screen.findByRole("option", { name: "00:00" }));
     await waitFor(() =>
       expect(screen.getByLabelText("Reminder time")).toHaveTextContent("00:00")
     );

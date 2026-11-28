@@ -79,6 +79,9 @@ function routeGet() {
         response: res(200)
       };
     }
+    // The bell also reads the to-do reminders (feat-note-todo-reminders): none here.
+    if (path === "/api/v1/todos")
+      return { data: { items: [] }, response: res(200) };
     throw new Error(`unexpected GET ${path}`);
   });
 }

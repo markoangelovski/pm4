@@ -86,6 +86,7 @@ alerts (a toast while PM4 has the focus, otherwise a desktop notification) once,
 | web | `web/proto/features/notes/types.ts`, `web/proto/mock/client.ts` | M | tests | Back to the generated types |
 | web | `web/proto/features/notes/proposed-types.ts` | D | tests | `rm` |
 | web | `web/features/notes/api.ac.test.tsx`, `web/features/notes/group.ac.test.ts`, `web/features/notes/components/notes-section.ac.test.tsx`, `web/features/notes/components/notes-view.ac.test.tsx` | M | tests | D13: fixtures gain the two fields |
+| web | `web/features/time/components/notifications-button.ac.test.tsx`, `web/features/time/components/notifications-button-desktop.ac.test.tsx` | M | tests | The bell's API mocks answer `GET /api/v1/todos` with no items; the desktop mock gains `onDesktopNotificationClick`; the offer's new copy (D7). Found in T-0187 (BLOCKED: test) |
 | web | `web/features/notes/reminders.ac.test.ts` | C | tests | AC-9, AC-10 |
 | web | `web/features/notes/use-todo-reminders.ac.test.tsx` | C | tests | AC-11, AC-12 |
 | web | `web/features/notes/components/todo-reminder-dialog.ac.test.tsx` | C | tests | AC-13, AC-14 |
