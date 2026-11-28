@@ -244,7 +244,47 @@ test ! -e web/proto/features/notes/proposed-types.ts
 None. OQ-315…OQ-318 are assumed (*Decisions*).
 
 ## Run report
+Run by `claude-code/claude-opus-5-5`, 2026-11-28, from prototype `99e4301`. Commits: `d1166b5` (spec, tasks, tests), `580e9e7` (T-0186),
+`9620750` (test fixes), `6db2ad9` (T-0187), and this report.
+
+**1. Test it.** API on http://localhost:3001 (log `/tmp/pm4-feat-todo-reminders-api.log`), web on http://localhost:3000 (log
+`/tmp/pm4-feat-todo-reminders-web.log`), both from `.worktrees/feat-todo-reminders`, local DB migrated (`0014`). Sign in, then
+http://localhost:3000/app/notes?tab=todos:
+- **New to-do** / **Edit to-do**: set **Remind me on** (date + time, quick picks); a time earlier today → "Pick a time in the future.".
+- Set one a minute or two ahead and wait: a toast with **Open** while PM4 has the focus; with desktop notifications on (bell → **Turn on**) and
+  another window in front, a desktop notification. Clicking it opens **Edit to-do**.
+- While active: the red row, the bell's count, "(n) " in the tab title, the badge; **Reminder due** strip: Mark done, Snooze ▾ (saves and closes),
+  Remove reminder. Opening and closing the dialog leaves it active.
+- The prototype at http://localhost:3000/proto/app/notes?tab=todos is unchanged.
+
+**2. Assumed decisions** (confirm or change each):
+- OQ-315: the API accepts a past `remindAt` (the dialog refuses one; the server doesn't, because of clock skew).
+- OQ-316: `hasReminder=false` = no filter.
+- OQ-317: no new index for the bell's list.
+- OQ-318: clicking a notification with no PM4 window open opens `/app` without the to-do's dialog (the bell lists it there).
+
+**3. Dependencies added:** none.
+
+**4. Deviations:**
+- The contract went in at the test step (D13). Existing acceptance tests that this feature breaks got the new fields or mocks: the `Todo` fixtures
+  of feat-note-todos and feat-prj-lists (`d1166b5`), and the bell tests of feat-tlog-billable-reminder / feat-tlog-desktop-notifications (`9620750`:
+  `GET /todos` answered, `onDesktopNotificationClick` mocked, the offer's new copy D7). Their hashes were refreshed. Re-hashing also updated three
+  hashes that were already stale from earlier features (`notes.ac.e2e-spec.ts` in T-0103; `reminder.ac.test.ts`, `day-view.ac.test.tsx` in T-0134).
+- AC-10 and AC-13 compare instants, not strings: the prototype writes `remindAt` with its offset (`…+01:00`), which the API accepts.
+- AC-13's select pick uses the full pointer sequence (Base UI), changed after `pm4 hash` (`9620750`).
+
+**5. Not done:**
+- Owner action: apply migration `0014` on Neon (two nullable columns, expand-only) with the release.
+- Review follow-ups (minor, not fixed): a `reminded` PATCH racing a new `remindAt` from another device can mark the new reminder as alerted (the
+  client could send the `remindAt` it alerted for); with PM4 out of focus and desktop notifications off, an alert is recorded without being shown
+  (as specified: confirm it's what you want); a comment in `notifications-button.tsx` (and its twin) overstates when the dialog closes by itself.
+
+**6. Gates:** `pm4 check --feature`: PASS (7 AC hashes; scope; api lint, format, typecheck, test, test:e2e, build, openapi:export; web lint,
+format, typecheck, test, build, api:types; AC-18; twins 171 equal). Review: T-0186 **approve**, T-0187 **approve** (`claude-code/claude-opus-5-5`),
+no fix rounds. Implementers: T-0186 `claude-code/claude-haiku-5-5` (1 attempt, A); T-0187 `claude-code/claude-haiku-5-5` (1 attempt + a
+main-session test fix, A).
 
 ## Changelog
 - 2026-11-28: Initial version from prototype `99e4301` (OQ-266; assumed OQ-315…OQ-318).
 - 2026-11-28: Approved by an autonomous run; the owner reviews it with the run report.
+- 2026-11-28: Run report; review approve for T-0186 and T-0187.

@@ -36,7 +36,16 @@ _Implementer: what changed, and anything the reviewer should look at._
 | # | Agent | Result | Summary |
 | --- | --- | --- | --- |
 | 1 | `claude-code/claude-haiku-5-5` | BLOCKED: test | Twins and worker done; existing bell tests' mocks rejected `GET /todos`, AC-13 picked the select option with a bare click |
-| 2 | `claude-code/claude-opus-5-5` | done | Fixed the tests (separate commit, re-hashed); the haiku code unchanged passes `pm4 check` |
+| 2 | `claude-code/claude-opus-5-5` | test fix | Main session fixed the acceptance tests (commit `9620750`, re-hashed); attempt 1's code, unchanged, passes `pm4 check` |
 
 ## Review
-_Filled in by `review-feature`._
+**Verdict: approve** (reviewer `claude-code/claude-opus-5-5`, 2026-11-28)
+
+- Minor (owner to confirm): with PM4 out of focus and desktop notifications off, nothing shows, yet the alert is recorded (`reminded`), so the next toast comes 24 h later; the bell and the red row still show it. As specified (D5, the prototype).
+- Minor (comment, twin of the prototype): `notifications-button.tsx` says the dialog closes when the to-do is handled meanwhile; that holds for toast and notification clicks, not for a click in the popover (which keeps a snapshot).
+
+**Implementer assessment**
+
+| Agent | Attempts | ACs first try | Rules kept | Blocks right | Code | Grade | Fit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `claude-code/claude-haiku-5-5` | 1 (+ a main-session test fix) | no: blocked by the acceptance tests, then passed with its code unchanged | yes | yes: `BLOCKED: test` was a real gap | Exact twins; worker as specified | A | right: a sed copy plus a spelled-out worker change |
