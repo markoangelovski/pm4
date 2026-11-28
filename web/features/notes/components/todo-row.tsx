@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Bell, BellRing, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { toastError } from "@/features/system/rate-limit";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -14,6 +14,7 @@ import {
 import { formatShortDate } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { useUpdateTodo, type Todo } from "../api";
+import { formatReminder, isReminderActive } from "../reminders";
 import { DeleteItemDialog } from "./delete-item-dialog";
 import { LinkLine } from "./link-line";
 import { TodoFormDialog } from "./todo-form-dialog";
@@ -21,8 +22,9 @@ import { TodoInlineForm } from "./todo-inline-form";
 
 /**
  * One to-do: a checkbox (ticks it off or reopens it, saved at once), the text (struck through and dimmed when done),
- * its project and task when `showLink` asks, "Done <date>", and a ⋯ menu (Edit, Delete). A click on the text edits
- * it in place (TodoInlineForm); the Edit dialog also changes the link.
+ * its project and task when `showLink` asks, "Done <date>", its reminder while open (a bell and the time, red once
+ * active), and a ⋯ menu (Edit, Delete). A click on the text edits it in place (TodoInlineForm); the Edit dialog also
+ * changes the link and the reminder; a click on the reminder opens it.
  */
 export function TodoRow({
   todo,
@@ -53,6 +55,10 @@ export function TodoRow({
   };
   const project = showLink.project ? todo.project : null;
   const task = showLink.task ? todo.task : null;
+  const reminder = !done && todo.remindAt ? todo.remindAt : null;
+  // Read at render: the row re-renders with the list (the bell keeps the exact clock).
+  // eslint-disable-next-line react-hooks/purity
+  const due = reminder !== null && isReminderActive(todo, Date.now());
   return (
     <div className="flex items-start gap-3 py-2.5">
       <Checkbox
@@ -87,8 +93,26 @@ export function TodoRow({
             {todo.text}
           </p>
         )}
-        {!inline && (project || task || todo.doneAt) ? (
+        {!inline && (project || task || todo.doneAt || reminder) ? (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+            {reminder ? (
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                title={due ? "Reminder due: open the to-do" : "Reminder"}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1 rounded-sm hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                  due && "font-medium text-destructive"
+                )}
+              >
+                {due ? (
+                  <BellRing className="size-3.5" />
+                ) : (
+                  <Bell className="size-3.5" />
+                )}
+                {formatReminder(reminder, timeZone)}
+              </button>
+            ) : null}
             <LinkLine project={project} task={task} />
             {todo.doneAt && done ? (
               <span>Done {formatShortDate(todo.doneAt, timeZone)}</span>
@@ -103,7 +127,7 @@ export function TodoRow({
               variant="ghost"
               size="icon-sm"
               aria-label="To-do actions"
-              className="-my-1 -mr-2 shrink-0 cursor-pointer"
+              className="-my-1 shrink-0 cursor-pointer"
             />
           }
         >

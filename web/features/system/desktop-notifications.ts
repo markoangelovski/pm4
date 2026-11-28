@@ -103,12 +103,32 @@ export interface NotificationClickMessage {
   tag: string;
 }
 
-/** Calls `listener` with a notification's tag when the user clicks it. Returns the unsubscribe. */
+const clickListeners = new Set<(tag: string) => void>();
+let workerClicksHeard = false;
+
+function emitClick(tag: string) {
+  for (const listener of clickListeners) listener(tag);
+}
+
+/**
+ * Calls `listener` with a notification's tag when the user clicks it (after PM4 is brought to the front), so the page
+ * can open what it's about. Returns the unsubscribe.
+ */
 export function onDesktopNotificationClick(
   listener: (tag: string) => void
 ): () => void {
-  void listener;
-  throw new Error("not implemented (feat-note-todo-reminders)");
+  clickListeners.add(listener);
+  if (!workerClicksHeard && typeof navigator !== "undefined") {
+    workerClicksHeard = true;
+    navigator.serviceWorker?.addEventListener("message", (event) => {
+      const data = event.data as Partial<NotificationClickMessage> | null;
+      if (data?.type === "pm4-notification-click" && data.tag)
+        emitClick(data.tag);
+    });
+  }
+  return () => {
+    clickListeners.delete(listener);
+  };
 }
 
 /** The notifications the page created without a worker, by tag, so they can be closed. */
@@ -117,7 +137,7 @@ const shownByPage = new Map<string, Notification>();
 /**
  * Shows a system notification when they are on; otherwise does nothing. One `tag` holds one notification: a new one
  * replaces it and alerts again, unless it has the same `key` as the one showing. With `onlyWhenAway`, nothing shows
- * while the user is looking at PM4. Clicking it brings PM4 to the front.
+ * while the user is looking at PM4. Clicking it brings PM4 to the front and tells `onDesktopNotificationClick`.
  * A page under the service worker hands it to the worker, which sees every PM4 window (`onlyWhenAway` covers all of
  * them, and one step shows once across tabs). Without a worker (the dev server) the page shows it itself.
  */
@@ -161,6 +181,7 @@ export async function showDesktopNotification({
     notification.onclick = () => {
       window.focus();
       notification.close();
+      emitClick(tag);
     };
     notification.onclose = () => {
       if (shownByPage.get(tag) === notification) shownByPage.delete(tag);
