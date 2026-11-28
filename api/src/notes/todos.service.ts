@@ -22,9 +22,8 @@ function toTodoDto(row: TodoRow): TodoResponseDto {
     id: row.id,
     text: row.text,
     doneAt: row.doneAt ? row.doneAt.toISOString() : null,
-    // Placeholders until T1 stores the reminder (feat-note-todo-reminders).
-    remindAt: null,
-    remindedAt: null,
+    remindAt: row.remindAt ? row.remindAt.toISOString() : null,
+    remindedAt: row.remindedAt ? row.remindedAt.toISOString() : null,
     project: toRef(row.projectId, row.projectTitle, row.deletedProjectTitle),
     task: toRef(row.taskId, row.taskTitle, row.deletedTaskTitle),
     createdAt: row.createdAt.toISOString(),
@@ -72,7 +71,16 @@ export class TodosService {
     }
     const rows = await this.todosRepository.list(
       userId,
-      { projectId, taskId, unlinked, q: query.q, from, to, timeZone },
+      {
+        projectId,
+        taskId,
+        unlinked,
+        hasReminder: query.hasReminder === true,
+        q: query.q,
+        from,
+        to,
+        timeZone
+      },
       query.sort
     );
     return { items: rows.map(toTodoDto) };
@@ -94,6 +102,7 @@ export class TodosService {
     const id = await this.todosRepository.insert(userId, {
       text: dto.text,
       doneAt: dto.done === true ? sql`now()` : null,
+      remindAt: dto.remindAt ? new Date(dto.remindAt) : null,
       ...link
     });
     return this.get(userId, id);
@@ -129,7 +138,22 @@ export class TodosService {
         deletedTaskTitle: null
       });
     }
-    if (textChanged || linkChanged) {
+    const remindAt =
+      dto.remindAt === undefined
+        ? undefined
+        : dto.remindAt === null
+          ? null
+          : new Date(dto.remindAt);
+    const remindChanged =
+      remindAt !== undefined &&
+      (remindAt?.getTime() ?? null) !== (row.remindAt?.getTime() ?? null);
+    if (remindChanged) {
+      values.remindAt = remindAt ?? null;
+      values.remindedAt = null;
+    }
+    // `reminded` wins over the reset above: the alert just happened.
+    if (dto.reminded === true) values.remindedAt = sql`now()`;
+    if (textChanged || linkChanged || remindChanged) {
       values.updatedAt = sql`now()`;
     }
     await this.todosRepository.update(userId, id, values);
