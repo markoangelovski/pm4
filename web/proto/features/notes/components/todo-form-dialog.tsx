@@ -25,10 +25,13 @@ import {
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
 import { applyFieldErrors, isApiError } from "@/lib/api/problem";
+import { useMe } from "@/proto/features/users/api";
 import { useCreateTodo, useUpdateTodo, type Todo } from "../api";
+import { isReminderActive } from "../reminders";
 import {
   linkChanged,
   NO_LINK,
+  remindAtOf,
   TODO_FIELD_MAP,
   TODO_TEXT_MAX,
   todoFormDefaults,
@@ -38,8 +41,29 @@ import {
   type TodoFormValues
 } from "../schemas";
 import { LinkFields } from "./link-fields";
+import { RemindAtField } from "./remind-at-field";
+import { ReminderDue } from "./reminder-due";
 
-/** New to-do (no `todo`; `preset` pre-fills the link) or Edit to-do. Mounts its form only while open. */
+/** The browser's time zone, until the user's has loaded. */
+const BROWSER_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+/** True when the instant has passed. */
+function isPast(iso: string): boolean {
+  return Date.parse(iso) <= Date.now();
+}
+
+/** True when two reminders (ISO or null) fall in the same minute: the form keeps minutes only. */
+function sameReminder(a: string | null, b: string | null): boolean {
+  if (a === null || b === null) return a === b;
+  return (
+    Math.floor(Date.parse(a) / 60_000) === Math.floor(Date.parse(b) / 60_000)
+  );
+}
+
+/**
+ * New to-do (no `todo`; `preset` pre-fills the link) or Edit to-do. Mounts its form only while open. An active
+ * reminder shows ReminderDue on top (its actions save at once and close the dialog).
+ */
 export function TodoFormDialog({
   open,
   onOpenChange,
@@ -78,6 +102,10 @@ function TodoForm({
   const create = useCreateTodo();
   const update = useUpdateTodo();
   const pending = create.isPending || update.isPending;
+  const timeZone = useMe().data?.timeZone ?? BROWSER_TZ;
+  // When the dialog opened: whether the reminder is active doesn't change while it's open.
+  const [openedAt] = useState(() => Date.now());
+  const [pickingDate, setPickingDate] = useState(false);
   const {
     form: {
       control,
@@ -85,14 +113,18 @@ function TodoForm({
       handleSubmit,
       setValue,
       setError,
+      clearErrors,
       formState: { errors }
     },
     draft
   } = useDraftForm<TodoFormValues>(draftKey("todo", todo?.id), {
     resolver: zodResolver(todoFormSchema),
-    defaultValues: todoFormDefaults(todo, preset)
+    defaultValues: todoFormDefaults(todo, preset, timeZone)
   });
-  const [project, task] = useWatch({ control, name: ["project", "task"] });
+  const [project, task, remind] = useWatch({
+    control,
+    name: ["project", "task", "remind"]
+  });
   // A restored draft that relinked the item has already dropped the deleted names.
   const [keepDeleted, setKeepDeleted] = useState(
     () =>
@@ -102,7 +134,17 @@ function TodoForm({
   );
 
   const onSubmit = handleSubmit(async (values) => {
-    const input = toTodoInput(values, linkChanged(todo, values, !keepDeleted));
+    const remindAt = remindAtOf(values.remind, timeZone);
+    const remindChanged = !sameReminder(remindAt, todo?.remindAt ?? null);
+    if (remindChanged && remindAt !== null && isPast(remindAt)) {
+      setError("remind", { message: "Pick a time in the future." });
+      return;
+    }
+    const input = toTodoInput(
+      values,
+      linkChanged(todo, values, !keepDeleted),
+      !todo || remindChanged ? remindAt : undefined
+    );
     try {
       if (todo) await update.mutateAsync({ id: todo.id, input });
       else await create.mutateAsync(input);
@@ -128,6 +170,17 @@ function TodoForm({
         </DialogDescription>
       </DialogHeader>
       <DraftNotice draft={draft} />
+      {todo && isReminderActive(todo, openedAt) ? (
+        <ReminderDue
+          todo={todo}
+          timeZone={timeZone}
+          onSaved={() => {
+            draft.clear();
+            onDone();
+          }}
+          onPickDate={() => setPickingDate(true)}
+        />
+      ) : null}
       <FieldGroup>
         <Field data-invalid={!!errors.text}>
           <FieldLabel htmlFor="todo-text">To-do</FieldLabel>
@@ -149,6 +202,18 @@ function TodoForm({
           />
           <FieldError errors={[errors.text]} />
         </Field>
+        <RemindAtField
+          idPrefix="todo"
+          value={remind}
+          timeZone={timeZone}
+          onChange={(next) => {
+            setValue("remind", next, { shouldDirty: true });
+            clearErrors("remind");
+          }}
+          error={errors.remind}
+          calendarOpen={pickingDate}
+          onCalendarOpenChange={setPickingDate}
+        />
         <LinkFields
           idPrefix="todo"
           value={{ project, task }}

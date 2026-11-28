@@ -1610,13 +1610,17 @@ export interface components {
         TodoResponseDto: {
             /** @description ISO 8601 UTC; `null` = open. */
             doneAt: string | null;
+            /** @description ISO 8601 UTC; `null` = no reminder (FR-NOTE-010). */
+            remindAt: string | null;
+            /** @description ISO 8601 UTC: when the reminder last alerted; `null` = not yet (reset by a new `remindAt`). */
+            remindedAt: string | null;
             project: components["schemas"]["RefDto"] | null;
             task: components["schemas"]["RefDto"] | null;
             id: string;
             text: string;
             /** @description ISO 8601 UTC */
             createdAt: string;
-            /** @description ISO 8601 UTC; changes with the text or the link, not with `doneAt`. */
+            /** @description ISO 8601 UTC; changes with the text, the link or `remindAt`, not with `doneAt` or `remindedAt`. */
             updatedAt: string;
         };
         TodoListResponseDto: {
@@ -1627,6 +1631,13 @@ export interface components {
             text?: string;
             /** @description `true` ticks it off, `false` reopens it; not `null`. */
             done?: boolean;
+            /**
+             * Format: date-time
+             * @description The reminder's instant (ISO 8601 with Z or an offset); `null` removes it; absent keeps it (FR-NOTE-010).
+             */
+            remindAt?: string | null;
+            /** @description `true`: the reminder just alerted (sets `remindedAt` to now; not an edit); not `null`. */
+            reminded?: boolean;
             /** Format: uuid */
             projectId?: string | null;
             /** Format: uuid */
@@ -5585,6 +5596,8 @@ export interface operations {
                 taskId?: string;
                 /** @description Sort order; ties break on `id` in the same direction. */
                 sort?: components["schemas"]["TodoSort"];
+                /** @description `true`: only open to-dos with a reminder (the bell's list); `false` = no filter (OQ-316). */
+                hasReminder?: boolean;
             };
             header?: never;
             path?: never;

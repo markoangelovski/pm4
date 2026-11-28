@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bell, Clock, X } from "lucide-react";
+import { Bell, BellRing, Clock, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -19,6 +19,10 @@ import {
 } from "@/features/system/desktop-notifications";
 import { useAttention } from "@/features/system/use-attention";
 import { useMe, type Me } from "@/features/users/api";
+import type { Todo } from "@/features/notes/api";
+import { TodoFormDialog } from "@/features/notes/components/todo-form-dialog";
+import { formatReminder } from "@/features/notes/reminders";
+import { useTodoReminderAlerts } from "@/features/notes/use-todo-reminders";
 import { useDay, useNowMinute } from "../api";
 import {
   dismissalOf,
@@ -38,7 +42,9 @@ import { LogFormDialog } from "./log-form-dialog";
  * opens by itself again once another 15 min are unlogged or a log is saved. The reminder's × dismisses it (and stops
  * Log time opening) until another 15 min are unlogged or a log is saved. While it shows, the tab's title and favicon
  * and the installed app's icon show it too, and at each new step a desktop notification while PM4 isn't in focus.
- * Today's date needs the user's time zone, so until it loads the bell has no notifications and reads no day.
+ * After it, the active to-do reminders (feat-todo-reminders): each opens its Edit to-do, as does a click on its
+ * notification or toast. Today's date needs the user's time zone, so until it loads the bell has no notifications
+ * and reads no day.
  */
 export function NotificationsButton() {
   const me = useMe();
@@ -62,14 +68,38 @@ function LogReminderBell({ me }: { me: Me }) {
   const [logging, setLogging] = useState(false);
   const open =
     shown !== null && (logging || !isDismissed(workDate, shown, closed));
-  useAttention(shown ? 1 : 0);
+  // The to-do whose Edit to-do is open from the bell, a notification or a toast. Kept as an id: the dialog shows the
+  // reminder list's copy, so a to-do handled meanwhile (done, moved) closes it.
+  const [openTodoId, setOpenTodoId] = useState<string | null>(null);
+  const todoReminders = useTodoReminderAlerts(true, setOpenTodoId);
+  const [openTodo, setOpenTodo] = useState<Todo | null>(null);
+  const openTodoFrom = (id: string) => {
+    setOpenTodo(todoReminders.find((t) => t.id === id) ?? null);
+    setOpenTodoId(id);
+  };
+  useAttention((shown ? 1 : 0) + todoReminders.length);
   useReminderNotification(workDate, shown);
+  const todoForDialog =
+    openTodo ?? todoReminders.find((t) => t.id === openTodoId) ?? null;
   return (
     <>
       <NotificationsPopover
         reminder={shown}
         onLog={() => setLogging(true)}
         onDismiss={(r) => setDismissal(dismissalOf(workDate, r))}
+        todoReminders={todoReminders}
+        timeZone={me.timeZone}
+        onOpenTodo={openTodoFrom}
+      />
+      <TodoFormDialog
+        key={todoForDialog?.id}
+        open={todoForDialog !== null}
+        onOpenChange={(next) => {
+          if (next) return;
+          setOpenTodo(null);
+          setOpenTodoId(null);
+        }}
+        todo={todoForDialog ?? undefined}
       />
       {/* A saved log refetches the day before the dialog closes; a new `since` mounts a fresh form for the new reminder. */}
       <LogFormDialog
@@ -121,13 +151,19 @@ function useReminderNotification(workDate: string, shown: LogReminder | null) {
 function NotificationsPopover({
   reminder = null,
   onLog,
-  onDismiss
+  onDismiss,
+  todoReminders = [],
+  timeZone = "UTC",
+  onOpenTodo
 }: {
   reminder?: LogReminder | null;
   onLog?: () => void;
   onDismiss?: (reminder: LogReminder) => void;
+  todoReminders?: Todo[];
+  timeZone?: string;
+  onOpenTodo?: (id: string) => void;
 }) {
-  const count = reminder ? 1 : 0;
+  const count = (reminder ? 1 : 0) + todoReminders.length;
   const [open, setOpen] = useState(false);
   const label = count ? `Notifications (${count} new)` : "Notifications";
   return (
@@ -148,7 +184,10 @@ function NotificationsPopover({
           <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-destructive ring-2 ring-background" />
         ) : null}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 gap-2 p-2">
+      <PopoverContent
+        align="end"
+        className="max-h-[min(32rem,var(--available-height))] w-80 gap-2 overflow-y-auto p-2"
+      >
         <PopoverHeader className="px-2 pt-1">
           <PopoverTitle className="text-sm">Notifications</PopoverTitle>
         </PopoverHeader>
@@ -183,11 +222,41 @@ function NotificationsPopover({
               <X />
             </Button>
           </div>
-        ) : (
+        ) : null}
+        {todoReminders.map((todo) => (
+          <button
+            key={todo.id}
+            type="button"
+            className="flex cursor-pointer items-start gap-3 rounded-md p-2 text-left hover:bg-muted"
+            onClick={() => {
+              setOpen(false);
+              onOpenTodo?.(todo.id);
+            }}
+          >
+            <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <BellRing className="size-4" />
+            </span>
+            <span className="grid min-w-0 gap-0.5">
+              <span className="line-clamp-2 text-sm font-medium break-words">
+                {todo.text}
+              </span>
+              <span className="truncate text-xs text-muted-foreground">
+                To-do reminder ·{" "}
+                {todo.remindAt ? formatReminder(todo.remindAt, timeZone) : null}
+                {todo.task?.title
+                  ? ` · ${todo.task.title}`
+                  : todo.project?.title
+                    ? ` · ${todo.project.title}`
+                    : null}
+              </span>
+            </span>
+          </button>
+        ))}
+        {count === 0 ? (
           <p className="px-2 pb-2 text-sm text-muted-foreground">
             No notifications.
           </p>
-        )}
+        ) : null}
         <DesktopNotificationsOffer />
       </PopoverContent>
     </Popover>
@@ -201,7 +270,7 @@ function DesktopNotificationsOffer() {
   return (
     <div className="flex items-center gap-2 border-t px-2 pt-2">
       <p className="flex-1 text-xs text-muted-foreground">
-        Get a desktop notification when it&apos;s time to log.
+        Get desktop notifications for logging time and to-do reminders.
       </p>
       <Button
         variant="outline"

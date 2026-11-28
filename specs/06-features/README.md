@@ -87,3 +87,4 @@ A feature spec links to those. It doesn't copy them.
 | Agent access: the MCP endpoint and its tools (API) | [mcp-tools-api.md](mcp-tools-api.md) | M9 | review |
 | Agent access: the consent page and Settings → Connected apps (web) | [mcp-web.md](mcp-web.md) | M9 | approved |
 | Agent access: app logos in Connected apps | [mcp-logos.md](mcp-logos.md) | M9 | approved |
+| To-do reminders: remind me on, the bell, toasts and desktop notifications | [note-todo-reminders.md](note-todo-reminders.md) | M8 | approved |

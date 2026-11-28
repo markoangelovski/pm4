@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { ProjectRef, TaskRef } from "@/proto/features/time/types";
 import type { Note, NoteInput, Todo, TodoInput } from "./api";
+import { reminderInstant, reminderParts } from "./reminders";
 
 /** Character limits (data model). */
 export const NOTE_TITLE_MAX = 200;
@@ -77,35 +78,60 @@ export const NOTE_FIELD_MAP = {
   taskId: "task"
 } as const;
 
+/** The reminder as the form holds it: a date and a minute after midnight in the user's time zone, both or neither. */
+export interface RemindAtValue {
+  date: string | null;
+  minute: number | null;
+}
+export const NO_REMINDER: RemindAtValue = { date: null, minute: null };
+
 export const todoFormSchema = z.object({
   text: z
     .string()
     .trim()
     .min(1, "Describe the to-do.")
     .max(TODO_TEXT_MAX, "Keep the to-do under 500 characters."),
+  remind: z.custom<RemindAtValue>(),
   ...link
 });
 export type TodoFormValues = z.infer<typeof todoFormSchema>;
 
+/** `tz` reads a saved reminder as a date and time; without one (the inline form) the reminder isn't part of the form. */
 export function todoFormDefaults(
   todo: Todo | undefined,
-  preset: NoteLink
+  preset: NoteLink,
+  tz?: string
 ): TodoFormValues {
-  return todo ? { text: todo.text, ...linkOf(todo) } : { text: "", ...preset };
+  const remind =
+    todo?.remindAt && tz ? reminderParts(todo.remindAt, tz) : NO_REMINDER;
+  return todo
+    ? { text: todo.text, remind, ...linkOf(todo) }
+    : { text: "", remind, ...preset };
 }
 
+/** The reminder's instant (ISO 8601 UTC), or null without one. */
+export function remindAtOf(remind: RemindAtValue, tz: string): string | null {
+  return remind.date !== null && remind.minute !== null
+    ? reminderInstant(remind.date, remind.minute, tz)
+    : null;
+}
+
+/** `remindAt` is sent only when given (create, or a changed reminder): undefined leaves the saved one. */
 export function toTodoInput(
   values: TodoFormValues,
-  linkChanged: boolean
+  linkChanged: boolean,
+  remindAt?: string | null
 ): TodoInput {
   return {
     text: values.text.trim(),
+    ...(remindAt !== undefined ? { remindAt } : {}),
     ...(linkChanged ? linkInput(values) : {})
   };
 }
 
 export const TODO_FIELD_MAP = {
   text: "text",
+  remindAt: "remind",
   projectId: "project",
   taskId: "task"
 } as const;

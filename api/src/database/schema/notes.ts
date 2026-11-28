@@ -46,6 +46,8 @@ export const todos = pgTable(
   "todos",
   {
     doneAt: timestamp("done_at", { withTimezone: true }),
+    remindAt: timestamp("remind_at", { withTimezone: true }),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

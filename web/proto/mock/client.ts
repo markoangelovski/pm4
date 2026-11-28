@@ -986,6 +986,14 @@ function todos(
     return validation("text", "Describe the to-do.");
   if (text && text.length > 500)
     return validation("text", "Keep the to-do under 500 characters.");
+  // The reminder: an ISO instant or null (removes it); absent = unchanged.
+  const remindAt = body.remindAt as string | null | undefined;
+  if (
+    remindAt !== undefined &&
+    remindAt !== null &&
+    (typeof remindAt !== "string" || Number.isNaN(Date.parse(remindAt)))
+  )
+    return validation("remindAt", "Pick a date and time.");
   if (!id) {
     if (method === "POST") {
       if (!text) return validation("text", "Describe the to-do.");
@@ -997,6 +1005,8 @@ function todos(
         id: nextId("td"),
         text,
         doneAt: null,
+        remindAt: remindAt ? new Date(remindAt).toISOString() : null,
+        remindedAt: null,
         ...links,
         createdAt: at,
         updatedAt: at
@@ -1006,7 +1016,12 @@ function todos(
     }
     return json({
       items: listItems(
-        all.filter((t) => matches(t, q)),
+        all.filter(
+          (t) =>
+            matches(t, q) &&
+            (q.get("hasReminder") !== "true" ||
+              (t.doneAt === null && t.remindAt !== null))
+        ),
         q,
         (t) => t.text
       ).map(withTitles)
@@ -1021,14 +1036,28 @@ function todos(
   const links = linksOf(body, old);
   if (!links) return problem(404, "Not Found", "Project or task not found.");
   // Ticking off alone isn't an edit.
+  const nextRemindAt =
+    remindAt === undefined
+      ? old.remindAt
+      : remindAt && new Date(remindAt).toISOString();
+  const remindChanged = nextRemindAt !== old.remindAt;
   const edited =
     (text !== undefined && text !== old.text) ||
     "projectId" in body ||
-    "taskId" in body;
+    "taskId" in body ||
+    remindChanged;
   const next: TodoDto = {
     ...old,
     ...links,
     text: text ?? old.text,
+    remindAt: nextRemindAt,
+    // A new reminder time notifies again; `reminded` records a notification that just showed (not an edit).
+    remindedAt:
+      body.reminded === true
+        ? new Date().toISOString()
+        : remindChanged
+          ? null
+          : old.remindedAt,
     updatedAt: edited ? new Date().toISOString() : old.updatedAt,
     doneAt:
       body.done === undefined

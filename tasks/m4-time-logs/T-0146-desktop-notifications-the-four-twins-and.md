@@ -12,7 +12,7 @@ spec_row: T1
 ac_files:
   - { path: web/features/system/desktop-notifications.ac.test.ts, sha256: 8a17038820922c452f7372379bfbec8f3ead75c06026dd3854d0131a1e3bfdc9 }
   - { path: web/features/settings/components/desktop-notifications-settings.ac.test.tsx, sha256: e26e182ea82cf59a221d8b771f8ddfb93c33c8644f4a051f377e1ef104411e00 }
-  - { path: web/features/time/components/notifications-button-desktop.ac.test.tsx, sha256: b592a134c97ac9d523c4aa17a6d58a0c95076b0647edf5ef5a27e4aeef1ca773 }
+  - { path: web/features/time/components/notifications-button-desktop.ac.test.tsx, sha256: df8a79b5e86162a91003e1b8a62f0d4ae7db02b0dc3370bbdb5ecd15c9dbc16e }
   - { path: web/sw/service-worker-notifications.ac.test.ts, sha256: 640ba51746b6047b69aaf141811bdd757760746dec87b6088e7ed91361029f34 }
 ---
 

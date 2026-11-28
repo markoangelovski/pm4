@@ -15,6 +15,8 @@ const todo = (fields: Partial<Todo> = {}): Todo => {
     id: `d${n}`,
     text: `To-do ${n}`,
     doneAt: null,
+    remindAt: null,
+    remindedAt: null,
     project: null,
     task: null,
     createdAt: "2026-10-01T08:00:00.000Z",

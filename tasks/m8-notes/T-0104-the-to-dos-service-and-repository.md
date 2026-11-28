@@ -10,7 +10,7 @@ depends_on: [T-0103]
 feature_spec: specs/06-features/note-todos.md
 spec_row: T2
 ac_files:
-  - { path: api/test/todos.ac.e2e-spec.ts, sha256: 3219d5c2a3cb954c924812a482e22766a43e33cb15d410ff1688d91fa86f1f7a }
+  - { path: api/test/todos.ac.e2e-spec.ts, sha256: c231b31ebb4b8cd2f2e977cb9cb19f5b2a53bba988a77f2f2d5bd417888ee2c7 }
 ---
 
 # T-0104: The to-dos service and repository

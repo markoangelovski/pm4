@@ -5250,6 +5250,15 @@
             "schema": {
               "$ref": "#/components/schemas/TodoSort"
             }
+          },
+          {
+            "name": "hasReminder",
+            "required": false,
+            "in": "query",
+            "description": "`true`: only open to-dos with a reminder (the bell's list); `false` = no filter (OQ-316).",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -8336,6 +8345,16 @@
             "nullable": true,
             "description": "ISO 8601 UTC; `null` = open."
           },
+          "remindAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 8601 UTC; `null` = no reminder (FR-NOTE-010)."
+          },
+          "remindedAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 8601 UTC: when the reminder last alerted; `null` = not yet (reset by a new `remindAt`)."
+          },
           "project": {
             "nullable": true,
             "type": "object",
@@ -8366,11 +8385,13 @@
           },
           "updatedAt": {
             "type": "string",
-            "description": "ISO 8601 UTC; changes with the text or the link, not with `doneAt`."
+            "description": "ISO 8601 UTC; changes with the text, the link or `remindAt`, not with `doneAt` or `remindedAt`."
           }
         },
         "required": [
           "doneAt",
+          "remindAt",
+          "remindedAt",
           "project",
           "task",
           "id",
@@ -8405,6 +8426,16 @@
           "done": {
             "type": "boolean",
             "description": "`true` ticks it off, `false` reopens it; not `null`."
+          },
+          "remindAt": {
+            "type": "string",
+            "nullable": true,
+            "description": "The reminder's instant (ISO 8601 with Z or an offset); `null` removes it; absent keeps it (FR-NOTE-010).",
+            "format": "date-time"
+          },
+          "reminded": {
+            "type": "boolean",
+            "description": "`true`: the reminder just alerted (sets `remindedAt` to now; not an edit); not `null`."
           },
           "projectId": {
             "type": "string",

@@ -10,10 +10,10 @@ depends_on: []
 feature_spec: specs/06-features/tlog-billable-reminder.md
 spec_row: T1
 ac_files:
-  - { path: web/features/time/reminder.ac.test.ts, sha256: 49be1c319f71cc65ca563c89e86d52944ac19c8c4177773a64aa6dc8ea957e4a }
-  - { path: web/features/time/components/notifications-button.ac.test.tsx, sha256: c68b4c83c462c5a69d4d6db048555a73506be175611630dc39a3e8f028b4f352 }
+  - { path: web/features/time/reminder.ac.test.ts, sha256: ca2eeb669fbe4daa65f3d6cbb260519291e803069ac0e20357b5dfe3c77299d6 }
+  - { path: web/features/time/components/notifications-button.ac.test.tsx, sha256: 00079fce32f0a776b172b5c3393d0c7a9971fa045db1b13671cb517f06ba9618 }
   - { path: web/features/time/day.ac.test.ts, sha256: 1e167160e7df64f21e31876a8b5c10a5bb9c2d467c092b8112c5e82fb1521997 }
-  - { path: web/features/time/components/day-view.ac.test.tsx, sha256: 9b041c3ad2ef22c862a869fef4f58321012ffa321a46f87cb789881ed0d1df53 }
+  - { path: web/features/time/components/day-view.ac.test.tsx, sha256: c72f4a82fd77532aba19c79a3ee6d7101558aa563757c51acaf44297ebad3af9 }
 ---
 
 # T-0134: Billable Remaining and reminder, auto-open Log time: six prototype twins

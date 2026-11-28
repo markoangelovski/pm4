@@ -51,6 +51,7 @@ const desktop = vi.hoisted(() => ({
 }));
 vi.mock("@/features/system/desktop-notifications", () => ({
   useDesktopNotifications: () => desktop.state,
+  onDesktopNotificationClick: () => () => {},
   turnOnDesktopNotifications: desktop.turnOnDesktopNotifications,
   turnOffDesktopNotifications: desktop.turnOffDesktopNotifications,
   showDesktopNotification: desktop.showDesktopNotification,
@@ -105,6 +106,9 @@ function routeGet() {
         response: res(200)
       };
     }
+    // The bell also reads the to-do reminders (feat-note-todo-reminders): none here.
+    if (path === "/api/v1/todos")
+      return { data: { items: [] }, response: res(200) };
     throw new Error(`unexpected GET ${path}`);
   });
 }
@@ -135,7 +139,7 @@ const reminderCalls = () =>
 const input = (label: string) =>
   screen.getByLabelText(label) as HTMLInputElement;
 
-const offer = "Get a desktop notification when it's time to log.";
+const offer = "Get desktop notifications for logging time and to-do reminders.";
 
 describe("NotificationsButton desktop notifications (feat-tlog-desktop-notifications, SCR-008)", () => {
   beforeEach(() => {

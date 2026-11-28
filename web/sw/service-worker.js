@@ -118,18 +118,28 @@ self.addEventListener("message", (event) => {
   event.waitUntil(notify(message));
 });
 
-/** The PM4 window under /app, else any PM4 window, to the front; none → a new one at `url`. */
-async function focusApp(url) {
+const NOTIFICATION_CLICK = "pm4-notification-click";
+
+/**
+ * The PM4 window under /app, else any PM4 window, to the front, told which notification was clicked
+ * (features/system/desktop-notifications.ts onDesktopNotificationClick). None → a new window at `url`, told nothing (OQ-318).
+ */
+async function openFromNotification(notification) {
   const windows = await windowClients();
   const app =
     windows.find((client) =>
       new URL(client.url).pathname.startsWith(APP_URL)
     ) ?? windows[0];
-  if (app) return app.focus();
-  return self.clients.openWindow(url);
+  if (!app) {
+    await self.clients.openWindow(notification.data?.url ?? APP_URL);
+    return;
+  }
+  const focused = (await app.focus()) ?? app;
+  if (notification.tag)
+    focused.postMessage({ type: NOTIFICATION_CLICK, tag: notification.tag });
 }
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  event.waitUntil(focusApp(event.notification.data?.url ?? APP_URL));
+  event.waitUntil(openFromNotification(event.notification));
 });

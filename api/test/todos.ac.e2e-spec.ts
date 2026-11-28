@@ -165,6 +165,8 @@ describe("To-dos API (feat-note-todos)", () => {
         id: response.body.id,
         text: "Call",
         doneAt: null,
+        remindAt: null,
+        remindedAt: null,
         project: null,
         task: null,
         createdAt: response.body.createdAt,

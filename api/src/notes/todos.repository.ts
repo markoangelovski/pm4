@@ -1,5 +1,15 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, ilike, isNull, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  isNotNull,
+  isNull,
+  sql,
+  type SQL
+} from "drizzle-orm";
 import { escapeLike } from "../common/sql/escape-like.js";
 import { DRIZZLE, type DrizzleDb } from "../database/drizzle.js";
 import { projects, tasks, todos } from "../database/schema/index.js";
@@ -11,6 +21,7 @@ export interface TodoValues {
   projectId: string | null;
   taskId: string | null;
   doneAt: Date | SQL | null;
+  remindAt: Date | null;
 }
 
 /** A to-do with the live titles of its project and task. */
@@ -18,6 +29,8 @@ export interface TodoRow {
   id: string;
   text: string;
   doneAt: Date | null;
+  remindAt: Date | null;
+  remindedAt: Date | null;
   projectId: string | null;
   taskId: string | null;
   projectTitle: string | null;
@@ -33,6 +46,7 @@ export interface TodoFilter {
   projectId?: string;
   taskId?: string;
   unlinked?: boolean;
+  hasReminder?: boolean;
   q?: string;
   from?: string;
   to?: string;
@@ -89,6 +103,9 @@ export class TodosRepository {
       filter.unlinked
         ? and(isNull(todos.projectId), isNull(todos.deletedProjectTitle))
         : undefined,
+      filter.hasReminder
+        ? and(isNull(todos.doneAt), isNotNull(todos.remindAt))
+        : undefined,
       pattern ? ilike(todos.text, pattern) : undefined,
       filter.from && filter.timeZone
         ? sql`(${column} AT TIME ZONE ${filter.timeZone})::date >= ${filter.from}::date`
@@ -111,6 +128,8 @@ export class TodosRepository {
         deletedProjectTitle: string | null;
         deletedTaskTitle: string | null;
         updatedAt: SQL;
+        remindAt: Date | null;
+        remindedAt: Date | SQL | null;
       }>
   ): Promise<void> {
     // An empty body (API-TODO-003) has nothing to set; Drizzle throws on `.set({})`.
@@ -137,6 +156,8 @@ export class TodosRepository {
         id: todos.id,
         text: todos.text,
         doneAt: todos.doneAt,
+        remindAt: todos.remindAt,
+        remindedAt: todos.remindedAt,
         projectId: todos.projectId,
         taskId: todos.taskId,
         projectTitle: projects.title,
