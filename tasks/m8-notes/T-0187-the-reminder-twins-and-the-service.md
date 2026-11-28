@@ -3,7 +3,7 @@ id: T-0187
 title: The reminder twins and the service worker's click message
 milestone: M8
 app: web
-status: review
+status: done
 size: S
 tier: haiku
 implementer: claude-code/claude-haiku-5-5

@@ -3,7 +3,7 @@ id: T-0186
 title: remind_at / reminded_at (migration 0014), the repository filter and the service rules
 milestone: M8
 app: api
-status: review
+status: done
 size: S
 tier: haiku
 implementer: claude-code/claude-haiku-5-5

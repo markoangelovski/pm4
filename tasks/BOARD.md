@@ -188,7 +188,7 @@
 | [T-0183](m9-agents/T-0183-connected-apps-tab-promote-mcp-server.md) | Connected apps tab: promote mcp-server-url and connected-apps-settings, settings view twin | M9 | web | S | done | T-0181 |
 | [T-0184](m9-agents/T-0184-logo-check-logo-uri-on-clients.md) | Logo check, logo_uri on clients and grants (migration 0013), register echo, ConnectedApp.logoUri, OpenAPI | M9 | api | S | done | — |
 | [T-0185](m9-agents/T-0185-api-types-copy-the-prototype-s.md) | api:types, copy the prototype's AppMark, pass logoUri in Connected apps, prototype back to the schema type | M9 | web | S | done | T-0184 |
-| [T-0186](m8-notes/T-0186-remind-at-reminded-at-migration-0014.md) | remind_at / reminded_at (migration 0014), the repository filter and the service rules | M8 | api | S | review | — |
-| [T-0187](m8-notes/T-0187-the-reminder-twins-and-the-service.md) | The reminder twins and the service worker's click message | M8 | web | S | review | — |
+| [T-0186](m8-notes/T-0186-remind-at-reminded-at-migration-0014.md) | remind_at / reminded_at (migration 0014), the repository filter and the service rules | M8 | api | S | done | — |
+| [T-0187](m8-notes/T-0187-the-reminder-twins-and-the-service.md) | The reminder twins and the service worker's click message | M8 | web | S | done | — |
 
 M0–M6 are done. Later follow-ups are filed under the milestone they extend.
