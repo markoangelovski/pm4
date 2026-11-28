@@ -11,6 +11,14 @@ export class TodoResponseDto {
   @ApiProperty({ type: String, nullable: true })
   doneAt: string | null;
 
+  /** ISO 8601 UTC; `null` = no reminder (FR-NOTE-010). */
+  @ApiProperty({ type: String, nullable: true })
+  remindAt: string | null;
+
+  /** ISO 8601 UTC: when the reminder last alerted; `null` = not yet (reset by a new `remindAt`). */
+  @ApiProperty({ type: String, nullable: true })
+  remindedAt: string | null;
+
   @ApiProperty({ type: RefDto, nullable: true })
   project: RefDto | null;
 
@@ -20,7 +28,7 @@ export class TodoResponseDto {
   /** ISO 8601 UTC */
   createdAt: string;
 
-  /** ISO 8601 UTC; changes with the text or the link, not with `doneAt`. */
+  /** ISO 8601 UTC; changes with the text, the link or `remindAt`, not with `doneAt` or `remindedAt`. */
   updatedAt: string;
 }
 

@@ -60,6 +60,8 @@ const todo = (id: string, doneAt: string | null): Todo => ({
   id,
   text: `To-do ${id}`,
   doneAt,
+  remindAt: null,
+  remindedAt: null,
   project: null,
   task: null,
   createdAt: "2026-10-01T08:00:00.000Z",

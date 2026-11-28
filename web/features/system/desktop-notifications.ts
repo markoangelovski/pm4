@@ -97,6 +97,20 @@ export interface NotifyMessage {
   onlyWhenAway: boolean;
 }
 
+/** The message the service worker posts to the PM4 window it focused for a notification click (`sw/service-worker.js`). */
+export interface NotificationClickMessage {
+  type: "pm4-notification-click";
+  tag: string;
+}
+
+/** Calls `listener` with a notification's tag when the user clicks it. Returns the unsubscribe. */
+export function onDesktopNotificationClick(
+  listener: (tag: string) => void
+): () => void {
+  void listener;
+  throw new Error("not implemented (feat-note-todo-reminders)");
+}
+
 /** The notifications the page created without a worker, by tag, so they can be closed. */
 const shownByPage = new Map<string, Notification>();
 

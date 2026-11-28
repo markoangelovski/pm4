@@ -68,6 +68,8 @@ const todo = (
   id,
   text,
   doneAt,
+  remindAt: null,
+  remindedAt: null,
   project: { id: P, title: "Website", deleted: false },
   task: null,
   createdAt,

@@ -22,6 +22,9 @@ function toTodoDto(row: TodoRow): TodoResponseDto {
     id: row.id,
     text: row.text,
     doneAt: row.doneAt ? row.doneAt.toISOString() : null,
+    // Placeholders until T1 stores the reminder (feat-note-todo-reminders).
+    remindAt: null,
+    remindedAt: null,
     project: toRef(row.projectId, row.projectTitle, row.deletedProjectTitle),
     task: toRef(row.taskId, row.taskTitle, row.deletedTaskTitle),
     createdAt: row.createdAt.toISOString(),

@@ -2,7 +2,7 @@
 // `paths`), answered from the in-memory store. Its `fetch` never touches the network, and nothing patches
 // `window.fetch`. Prototype twins of `features/<domain>/api.ts` import `apiClient` from here.
 import createClient from "openapi-fetch";
-import type { components } from "@/lib/api/schema";
+import type { components, paths } from "@/lib/api/schema";
 import type { TimeLog } from "@/proto/features/time/types";
 import type {
   BookingLog,
@@ -20,7 +20,6 @@ import type {
   SavePmspaConnectionDto
 } from "@/proto/features/integrations/types";
 import type { NoteDto, TodoDto } from "@/proto/features/notes/types";
-import type { ProposedPaths } from "@/proto/features/notes/proposed-types";
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { formatDuration, today } from "@/lib/time";
@@ -1171,7 +1170,7 @@ const OTHER_USERS: components["schemas"]["UserSummaryDto"][] = [
 ];
 
 /** Same surface as `apiClient` in `lib/api/client`; the base URL is never requested. */
-export const apiClient = createClient<ProposedPaths>({
+export const apiClient = createClient<paths>({
   baseUrl: "http://proto.localhost",
   fetch: mockFetch
 });

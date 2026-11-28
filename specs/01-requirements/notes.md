@@ -3,8 +3,8 @@ id: req-notes
 title: Notes and to-dos
 status: approved
 owner: Marko Angelovski
-last_updated: 2026-11-04
-related: [req-projects, req-tasks, req-time-logs, req-integrations, api-endpoints, api-data-model, web-screens, OQ-230, OQ-231, OQ-232, OQ-233, OQ-234, OQ-235]
+last_updated: 2026-11-28
+related: [req-projects, req-tasks, req-time-logs, req-integrations, api-endpoints, api-data-model, web-screens, OQ-230, OQ-231, OQ-232, OQ-233, OQ-234, OQ-235, OQ-266, OQ-315, OQ-316, OQ-317, OQ-318]
 ---
 
 # Notes and to-dos
@@ -101,8 +101,22 @@ the To-dos card shows the open ones, oldest first, with an add box, and **Show d
 **Statement:** The header has a **New ▾** menu: Project, Task, Note, To-do and Log (OQ-241). On a project's or task's page a new task starts
 in that project and a new note or to-do starts linked to it; elsewhere a note or to-do starts General. A new log is for today, with no link.
 
+### FR-NOTE-010: To-do reminders
+**Priority:** Should
+**Statement:** A to-do can have a **Remind me on** date and time (New / Edit to-do; quick picks In 1 hour, Tomorrow at 09:00, Next Monday at 09:00).
+Once that time has come and the to-do is still open, the reminder is *active*: the to-do's row shows the time in red, and the header bell lists it
+and counts it (tab title, favicon, app badge) until it's handled. It alerts once when it becomes active, then again every 24 h while it's ignored:
+a toast with **Open** while PM4 has the focus, otherwise a desktop notification when they're on (FR-TLOG-022). Clicking the toast, the notification
+or the bell's entry opens **Edit to-do**, which shows a **Reminder due** strip: **Mark done**, **Snooze ▾** (the quick picks or **Pick a date…**,
+saved at once) and **Remove reminder**. Only ticking it off, a new time or removing it handles a reminder; opening and closing the dialog doesn't.
+Reminders alert only while PM4 is open in a browser (no Web Push, OQ-266). A done to-do keeps its reminder time.
+**Acceptance criteria:**
+- Given an open to-do whose reminder time has passed, when I open PM4, then the bell lists it and it alerts once.
+- Given an active reminder I ignored, when 24 h have passed since it alerted, then it alerts again.
+- Given the dialog, when I save a reminder time in the past, then it says "Pick a time in the future." and doesn't save.
+
 ## Open questions
-None. OQ-230…OQ-235 are resolved.
+None. OQ-230…OQ-235 and OQ-315…OQ-318 are resolved.
 
 ## Changelog
 - 2026-10-24: Initial version from the owner's decisions and prototype (OQ-230…OQ-235). Ready for review.
@@ -111,3 +125,4 @@ None. OQ-230…OQ-235 are resolved.
 - 2026-10-25: Approved by the owner.
 - 2026-11-04: FR-NOTE-002: each tab's own default filter and sort, **Title A–Z** and **Parent A–Z**; FR-NOTE-005: Parent A–Z, no open-before-done; FR-NOTE-008: the cards' order (OQ-264, OQ-265, feat-prj-lists). Back to `review`.
 - 2026-11-04: Approved by the owner for feat-prj-lists.
+- 2026-11-28: FR-NOTE-010 to-do reminders (prototype `99e4301`, OQ-266, OQ-315…OQ-318, feat-note-todo-reminders). Added by an autonomous run; the owner reviews it with the run report.

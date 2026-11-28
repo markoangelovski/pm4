@@ -3,7 +3,7 @@ id: api-data-model
 title: Data Model
 status: approved
 owner: Marko Angelovski
-last_updated: 2026-11-21
+last_updated: 2026-11-28
 related: [api-conventions, req-integrations, req-agents, prod-glossary, req-projects, req-tasks, req-time-logs, ADR-0008]
 ---
 
@@ -220,8 +220,10 @@ A to-do (req-notes, OQ-230, OQ-233).
 | Column | Type | Constraints |
 | --- | --- | --- |
 | done_at | timestamptz | null = open |
+| remind_at | timestamptz | null = no reminder (FR-NOTE-010). Kept when the to-do is done |
+| reminded_at | timestamptz | null = not alerted yet. When the reminder last alerted; set to null whenever `remind_at` changes |
 | created_at | timestamptz | not null, default `now()` |
-| updated_at | timestamptz | not null, default `now()`; set when the text or the link changes, not by `done_at` |
+| updated_at | timestamptz | not null, default `now()`; set when the text, the link or `remind_at` changes, not by `done_at` or `reminded_at` |
 | id | uuid | PK (v7) |
 | user_id | uuid | not null, FK → users ON DELETE CASCADE |
 | project_id | uuid | null, FK → projects **ON DELETE SET NULL** |
@@ -230,7 +232,7 @@ A to-do (req-notes, OQ-230, OQ-233).
 | deleted_project_title | varchar(200) | null, as `notes` |
 | deleted_task_title | varchar(200) | null, as `notes` |
 
-Link invariants as `notes`. Indexes: `todos_user (user_id)` (the whole list, no paging), `todos_project`, `todos_task` (partial, as `notes`).
+Link invariants as `notes`. Indexes: `todos_user (user_id)` (the whole list, no paging; also serves the bell's `hasReminder` list, OQ-317), `todos_project`, `todos_task` (partial, as `notes`).
 
 ### pmspa_connections
 One user's PMSPA connection (req-integrations FR-INT-002…005). Deleted on **Disconnect**; the links stay.
@@ -326,7 +328,7 @@ Row ≈ 24 B header + data + 4 B line pointer, plus index entries (~32–40 B pe
 | time_logs (avg text 80 chars, linked) | 175 B | pkey + (user, date, id) + task + project ≈ 135 B | ~310 B |
 | bookings (one per booked log and date) | ~72 B | pkey + (user, date) ≈ 75 B | ~150 B |
 | notes (avg title 40, body 800 chars) | ~900 B (a body over ~2 KB is compressed / TOASTed) | pkey + (user, updated) + project + task ≈ 135 B | ~1 KB |
-| todos (avg text 60 chars) | ~140 B | pkey + user + project + task ≈ 125 B | ~265 B |
+| todos (avg text 60 chars; +16 B with a reminder) | ~140 B | pkey + user + project + task ≈ 125 B | ~265 B |
 | pmspa_log_links | ~90 B | pkey + unique (user, account, PMSPA id) ≈ 90 B | ~180 B |
 
 A heavy user who switches often (20 logs/day, 250 days/yr) ≈ 5,000 logs, each booked once ≈ **2.3 MB/yr**, or ~2.9 MB/yr
@@ -349,6 +351,8 @@ the column and its index. This one isn't expand/contract compatible: an old API 
 `0012` creates `oauth_clients`, `oauth_grants` and the `oauth_scope` enum (expand only, feat-mcp-oauth-api).
 
 `0013` adds the nullable `logo_uri` to `oauth_clients` and `oauth_grants` (expand only, feat-mcp-logos).
+
+`0014` adds the nullable `todos.remind_at` and `todos.reminded_at` (expand only, feat-note-todo-reminders).
 
 ## Open questions
 None.
@@ -382,3 +386,4 @@ None.
 - 2026-11-21: Approved by the owner.
 - 2026-11-21: `logo_uri` on `oauth_clients` and `oauth_grants`, migration `0013` (OQ-314, feat-mcp-logos). Back to `review`.
 - 2026-11-21: Approved by the owner.
+- 2026-11-28: `todos.remind_at`, `todos.reminded_at` and migration `0014` (FR-NOTE-010, OQ-317, feat-note-todo-reminders). Added by an autonomous run; the owner reviews it with the run report.

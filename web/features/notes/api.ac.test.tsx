@@ -40,6 +40,8 @@ const todo: Todo = {
   id: "d1",
   text: "Call",
   doneAt: null,
+  remindAt: null,
+  remindedAt: null,
   project: null,
   task: null,
   createdAt: "2026-10-01T08:00:00.000Z",

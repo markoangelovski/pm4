@@ -1,5 +1,6 @@
 import { ApiProperty, OmitType } from "@nestjs/swagger";
-import { IsIn, IsOptional } from "class-validator";
+import { Transform } from "class-transformer";
+import { IsBoolean, IsIn, IsOptional } from "class-validator";
 import { ListNotesQueryDto } from "./list-notes-query.dto.js";
 
 export const TODO_SORTS = [
@@ -27,4 +28,13 @@ export class ListTodosQueryDto extends OmitType(ListNotesQueryDto, [
   @IsOptional()
   @IsIn(TODO_SORTS)
   sort: TodoSort = "updatedAt:desc";
+
+  /** `true`: only open to-dos with a reminder (the bell's list); `false` = no filter (OQ-316). */
+  @ApiProperty({ type: Boolean, required: false })
+  @Transform(({ value }: { value: unknown }) =>
+    value === "true" ? true : value === "false" ? false : value
+  )
+  @IsOptional()
+  @IsBoolean()
+  hasReminder?: boolean;
 }

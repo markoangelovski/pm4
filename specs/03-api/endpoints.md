@@ -3,7 +3,7 @@ id: api-endpoints
 title: API Endpoints
 status: approved
 owner: Marko Angelovski
-last_updated: 2026-11-21
+last_updated: 2026-11-28
 related: [api-conventions, api-data-model, req-auth, req-projects, req-tasks, req-time-logs, req-reporting, req-integrations, req-notes, req-agents]
 ---
 
@@ -68,9 +68,9 @@ defines its request, response and errors. Paths are relative to `/api/v1` unless
 | API-NOTE-002 | POST | `/notes` `{title?, body, projectId?, taskId?}` | FR-NOTE-004 | specified |
 | API-NOTE-003 | PATCH | `/notes/{id}` | FR-NOTE-004 | specified |
 | API-NOTE-004 | DELETE | `/notes/{id}` | FR-NOTE-007 | specified |
-| API-TODO-001 | GET | `/todos?projectId=&taskId=&unlinked=&q=&sort=&from=&to=` → `{items: Todo[]}` (no paging) | FR-NOTE-001/002/005/008 | specified |
-| API-TODO-002 | POST | `/todos` `{text, done?, projectId?, taskId?}` | FR-NOTE-005 | specified |
-| API-TODO-003 | PATCH | `/todos/{id}` (also ticks off: `{done}`) | FR-NOTE-006 | specified |
+| API-TODO-001 | GET | `/todos?projectId=&taskId=&unlinked=&hasReminder=&q=&sort=&from=&to=` → `{items: Todo[]}` (no paging) | FR-NOTE-001/002/005/008 | specified |
+| API-TODO-002 | POST | `/todos` `{text, done?, remindAt?, projectId?, taskId?}` | FR-NOTE-005, FR-NOTE-010 | specified |
+| API-TODO-003 | PATCH | `/todos/{id}` (also ticks off: `{done}`; reminders: `{remindAt}`, `{reminded}`) | FR-NOTE-006, FR-NOTE-010 | specified |
 | API-TODO-004 | DELETE | `/todos/{id}` | FR-NOTE-007 | specified |
 | API-RPT-002 | — | (removed, OQ-129) | — | — |
 | API-INT-001 | GET | `/integrations/pmspa` → `PmspaConnection` | FR-INT-001, FR-INT-004, FR-INT-006 | specified |
@@ -507,8 +507,9 @@ Empty range → `{ days: [], projects: [] }`. The project and task counts of FR-
 Used by API-NOTE-* and API-TODO-*. Implements [req-notes](../01-requirements/notes.md).
 
 - **`Note`** (`NoteResponseDto`): `{ id, title: string | null, body: string, project: Ref | null, task: Ref | null, createdAt, updatedAt }`.
-- **`Todo`** (`TodoResponseDto`): `{ id, text, doneAt: string | null, project: Ref | null, task: Ref | null, createdAt, updatedAt }`. `updatedAt`
-  changes with the text or the link only, never with `done` (OQ-233).
+- **`Todo`** (`TodoResponseDto`): `{ id, text, doneAt: string | null, remindAt: string | null, remindedAt: string | null, project: Ref | null,
+  task: Ref | null, createdAt, updatedAt }`. `updatedAt` changes with the text, the link or `remindAt` only, never with `done` or `reminded`
+  (OQ-233). `remindAt`: the reminder's instant (FR-NOTE-010); `remindedAt`: when it last alerted, `null` until then and after each new `remindAt`.
 - `Ref` as on `TimeLog` (a deleted project or task keeps its title with `id: null`, `deleted: true`; data-model.md *Retained names*). An item with a
   task always has `project` (the task's project). Linked titles are read live (a renamed project shows its new title).
 - **Link input:** `projectId?: uuid | null`, `taskId?: uuid | null`, with exactly the rules of the time-capture *Link input* (a task fixes the
@@ -551,14 +552,15 @@ stored as `null`. `body` is stored as written (Markdown; the API doesn't parse i
 **Errors:** 401 · 404 `not-found`
 
 ### API-TODO-001: List to-dos
-`GET /todos?projectId=&taskId=&unlinked=&q=&sort=&from=&to=` · Auth: bearer · Implements: FR-NOTE-001, FR-NOTE-002, FR-NOTE-005, FR-NOTE-008
-Filter, search, sort and range as above; open and done alike, all of them (no paging; `page`, `pageSize` aren't accepted).
+`GET /todos?projectId=&taskId=&unlinked=&hasReminder=&q=&sort=&from=&to=` · Auth: bearer · Implements: FR-NOTE-001, FR-NOTE-002, FR-NOTE-005, FR-NOTE-008, FR-NOTE-010
+Filter, search, sort and range as above; open and done alike, all of them (no paging; `page`, `pageSize` aren't accepted). `hasReminder=true`: only
+open to-dos with a `remindAt` (the bell's list, whether due or not); `false` or absent = no filter (OQ-316). It combines with the other filters.
 **200:** `{ items: Todo[] }`
 **Errors:** 400 validation · 401
 
 ### API-TODO-002: Create a to-do
 `POST /todos` · Auth: bearer · Implements: FR-NOTE-005
-**Request body:** `{ text: string(1–500), done?: boolean, projectId?, taskId? }` (`TodoInputDto`, shared with API-TODO-003: `text` is optional in the
+**Request body:** `{ text: string(1–500), done?: boolean, remindAt?: string | null, projectId?, taskId? }` (`TodoInputDto`, shared with API-TODO-003: `text` is optional in the
 schema and required here, absent → `400` field `text`, "is required"). `text` trimmed. `done: true` creates it done (`doneAt` = now).
 **201:** `Todo`
 **Errors:** 400 validation · 401 · 404 `not-found` (task or project)
@@ -566,8 +568,12 @@ schema and required here, absent → `400` field `text`, "is required"). `text` 
 ### API-TODO-003: Update a to-do
 `PATCH /todos/{id}` · Auth: bearer · Implements: FR-NOTE-006
 **Request body:** `{ text?, done?, projectId?, taskId? }`; `text` and `done` may not be `null`. `done: true` sets `doneAt` to now unless it's already
-set; `done: false` clears it. `updatedAt` is set only when `text` differs from the saved text or a link field is present (OQ-233). An empty body
-changes nothing.
+set; `done: false` clears it. `updatedAt` is set only when `text` differs from the saved text, a link field is present, or `remindAt` differs from
+the saved instant (OQ-233). An empty body changes nothing.
+**Reminders (FR-NOTE-010):** `remindAt`: an ISO 8601 date-time with `Z` or an offset (a date alone → `400`, field `remindAt`); a past instant is
+accepted (OQ-315); `null` removes the reminder; absent keeps it. A `remindAt` different from the saved one (removing included) sets `remindedAt` to
+`null`. `reminded: true` sets `remindedAt` to now (the client records an alert; not an edit) and wins over a `remindAt` in the same body; `false`
+does nothing; `null` → `400`. `done` never changes `remindAt`.
 **200:** `Todo`
 **Errors:** 400 validation · 401 · 404 `not-found`
 
@@ -1036,3 +1042,4 @@ None.
 - 2026-11-21: API-MCP-012 `POST /mcp`: transport, auth, Origin check, rate limit and the ten tools (OQ-306…OQ-309, feat-mcp-tools-api).
 - 2026-11-21: *App logo*: `logo_uri` kept on the app's own host, `ConnectedApp.logoUri`, API-MCP-003 accepts and echoes `logo_uri` (OQ-314, feat-mcp-logos).
 - 2026-11-21: Approved by the owner.
+- 2026-11-28: To-do reminders: `Todo.remindAt`, `Todo.remindedAt`, `remindAt` / `reminded` on API-TODO-002/003, `hasReminder` on API-TODO-001 (FR-NOTE-010, OQ-315, OQ-316, feat-note-todo-reminders). Added by an autonomous run; the owner reviews it with the run report.
